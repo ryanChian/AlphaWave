@@ -6,7 +6,7 @@ import os
 import sys
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from config import DATA_DIR, INITIAL_CAPITAL, ANNUALIZATION
+from config import DATA_DIR, INITIAL_CAPITAL, ANNUALIZATION, REBALANCE_FREQ
 
 def calculate_turnover(positions):
     """
@@ -29,11 +29,12 @@ def apply_costs(portfolio_returns, positions, slippage_bps=5):
 def run_backtest(close_df, use_vol_targeting=True):
     """
     Main backtest loop.
-    
+
     1. Build positions
-    2. Calculate daily portfolio returns
-    3. Apply costs
-    4. Track cumulative performance
+    2. Only rebalance on schedule (weekly)
+    3. Calculate daily portfolio returns
+    4. Apply costs
+    5. Track cumulative performance
     """
     from portfolio.sizing import build_positions
     from signals.trend import calculate_returns, calculate_trend_signal
@@ -46,17 +47,19 @@ def run_backtest(close_df, use_vol_targeting=True):
     else:
         print("Running: Equal Weight Baseline")
         returns = close_df.pct_change()
-        signal = calculate_trend_signal(close_df, lookback_days=21)
-        # Equal size for every market, just +1 or -1
+        signal = calculate_trend_signal(close_df, lookback_days=63)
         positions = signal.copy()
+
+    # --- Only rebalance on schedule, hold positions in between ---
+    positions_rebalanced = positions.resample(REBALANCE_FREQ).last()
+    positions_rebalanced = positions_rebalanced.reindex(positions.index, method="ffill")
 
     # --- Daily portfolio return ---
     # Use yesterday's positions × today's returns
-    # (we decide positions at close, get next day's return)
-    portfolio_returns = (positions.shift(1) * returns).sum(axis=1)
+    portfolio_returns = (positions_rebalanced.shift(1) * returns).sum(axis=1)
 
     # --- Apply costs ---
-    net_returns, daily_costs = apply_costs(portfolio_returns, positions)
+    net_returns, daily_costs = apply_costs(portfolio_returns, positions_rebalanced)
 
     # --- Cumulative performance ---
     cumulative = (1 + net_returns).cumprod()
@@ -64,7 +67,7 @@ def run_backtest(close_df, use_vol_targeting=True):
 
     # --- Pack results ---
     results = {
-        "positions":          positions,
+        "positions":          positions_rebalanced,
         "returns":            returns,
         "portfolio_returns":  portfolio_returns,
         "net_returns":        net_returns,
@@ -80,18 +83,11 @@ if __name__ == "__main__":
     path = os.path.join(DATA_DIR, "processed", "close_prices_clean.csv")
     close_df = pd.read_csv(path, index_col=0, parse_dates=True)
 
-    # Run vol targeted strategy
     results_vol = run_backtest(close_df, use_vol_targeting=True)
+    results_eq  = run_backtest(close_df, use_vol_targeting=False)
 
-    # Run equal weight baseline
-    results_eq = run_backtest(close_df, use_vol_targeting=False)
-
-    # Print last 5 days
     print("\n--- Net Returns Vol Targeted (last 5 rows) ---")
     print(results_vol["net_returns"].tail())
-
-    print("\n--- Net Returns Equal Weight (last 5 rows) ---")
-    print(results_eq["net_returns"].tail())
 
     print("\n--- Equity Curve Vol Targeted (last 5 rows) ---")
     print(results_vol["equity_curve"].tail())

@@ -84,7 +84,7 @@ def build_positions(close_df):
     returns = calculate_returns(close_df)
 
     print("Calculating trend signal (1M)...")
-    signal = calculate_trend_signal(close_df, lookback_days=21)
+    signal = calculate_trend_signal(close_df, lookback_days=252)
 
     print("Calculating realized volatility...")
     realized_vol = calculate_realized_volatility(returns)
