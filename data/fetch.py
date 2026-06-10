@@ -1,29 +1,19 @@
-import ccxt
+import yfinance as yf
 import pandas as pd
-from datetime import datetime, timedelta
 import os
 import config
 
-def fetch_ohlcv(symbol: str, timeframe: str = config.TIMEFRAME, lookback_days: int = config.LOOKBACK_DAYS) -> pd.DataFrame:
-    exchange = ccxt.binance()
-    since_ms = int((datetime.utcnow() - timedelta(days=lookback_days)).timestamp() * 1000)
+SYMBOL_MAP = {
+    "BTC/USDT": "BTC-USD",
+    "ETH/USDT": "ETH-USD",
+}
 
-    all_candles = []
-    while True:
-        candles = exchange.fetch_ohlcv(symbol, timeframe=timeframe, since=since_ms, limit=1000)
-        if not candles:
-            break
-        all_candles.extend(candles)
-        last_ts = candles[-1][0]
-        if last_ts >= int(datetime.utcnow().timestamp() * 1000):
-            break
-        since_ms = last_ts + 1
-        if len(candles) < 1000:
-            break
-
-    df = pd.DataFrame(all_candles, columns=["timestamp", "open", "high", "low", "close", "volume"])
-    df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms", utc=True)
-    df.set_index("timestamp", inplace=True)
+def fetch_ohlcv(symbol: str, lookback_days: int = config.LOOKBACK_DAYS) -> pd.DataFrame:
+    ticker = SYMBOL_MAP[symbol]
+    df = yf.download(ticker, period=f"{lookback_days}d", interval="1d", auto_adjust=True, progress=False)
+    df.columns = [c[0].lower() if isinstance(c, tuple) else c.lower() for c in df.columns]
+    df.index = pd.to_datetime(df.index, utc=True)
+    df = df[["open", "high", "low", "close", "volume"]]
     df = df[~df.index.duplicated(keep="last")]
     df.sort_index(inplace=True)
     return df
