@@ -71,6 +71,10 @@ def build_positions(close_df):
     print("  Applying Z-Score overstretch filter...")
     positions, zscores = overstretch_filter(positions, close_df)
 
+    print("  Applying adaptive ranking...")
+    from signals.ranking import rank_scaled_positions
+    positions, ranks = rank_scaled_positions(positions, close_df)
+    
     print("  Normalizing exposure...")
     positions = normalize_positions(positions)
 
