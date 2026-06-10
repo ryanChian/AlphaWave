@@ -6,91 +6,71 @@ import os
 import sys
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from config import ZSCORE_LOOKBACK, VOL_LOOKBACK, ZSCORE_ENTRY, ZSCORE_EXIT, ANNUALIZATION
-from signals.volatility import realized_vol
+from config import ZSCORE_LOOKBACK, ZSCORE_THRESHOLD, POSITION_REDUCE, VOL_LOOKBACK
 
 def compute_zscores(close_df, lookback=ZSCORE_LOOKBACK, vol_lookback=VOL_LOOKBACK):
     """
-    For each market on each day, calculates how extreme the
-    5-day price move is relative to that market's own volatility.
+    5-day Z-Score for each market.
+    Measures how extreme the recent move is relative to normal volatility.
 
-    Steps:
-    1. Calculate 5-day return for each market
-    2. Calculate monthly volatility (daily vol x sqrt(21))
-    3. Z-Score = 5-day return / monthly vol
-
-    Returns DataFrame same shape as close_df.
+    Z-Score = 5-day return / (21-day daily vol x sqrt(5))
     """
-    # Step 1: 5-day return
     five_day_return = close_df.pct_change(periods=lookback)
+    daily_returns   = close_df.pct_change()
+    daily_std       = daily_returns.rolling(window=vol_lookback).std()
+    weekly_vol      = daily_std * np.sqrt(lookback)
 
-    # Step 2: monthly vol — convert daily vol to monthly
-    daily_returns = close_df.pct_change()
-    daily_std = daily_returns.rolling(window=vol_lookback).std()
-    monthly_vol = daily_std * np.sqrt(5)
-
-    # Step 3: Z-Score
-    zscore = five_day_return / monthly_vol
-
+    zscore = five_day_return / weekly_vol
     return zscore
 
 
-def generate_signals(zscore_df, entry=ZSCORE_ENTRY, exit=ZSCORE_EXIT):
+def overstretch_filter(positions, close_df, threshold=ZSCORE_THRESHOLD, reduce=POSITION_REDUCE):
     """
-    Converts Z-Scores into trade signals.
+    Reduces position size when market is statistically overstretched.
 
-    Returns a DataFrame of signals:
-        +1  = buy signal (market oversold, expect reversion up)
-        -1  = sell signal (market overbought, expect reversion down)
-         0  = no signal
+    Rules:
+    - Long position + Z-Score > +threshold  → market ran up too far → reduce long
+    - Short position + Z-Score < -threshold → market dropped too far → reduce short
+
+    This prevents adding full momentum exposure into an already stretched move.
+    Does NOT flip the direction — just reduces size.
     """
-    signals = pd.DataFrame(0, index=zscore_df.index, columns=zscore_df.columns)
+    zscores  = compute_zscores(close_df)
+    filtered = positions.copy()
 
-    # Buy when Z-Score drops below -entry threshold
-    signals[zscore_df < -entry] = 1
+    # Long positions that are overstretched to upside
+    long_overstretched  = (positions > 0) & (zscores >  threshold)
 
-    # Sell when Z-Score rises above +entry threshold
-    signals[zscore_df > entry] = -1
+    # Short positions that are overstretched to downside
+    short_overstretched = (positions < 0) & (zscores < -threshold)
 
-    return signals
+    # Reduce size by POSITION_REDUCE factor (default 50%)
+    filtered[long_overstretched]  *= reduce
+    filtered[short_overstretched] *= reduce
 
-
-def signal_summary(zscore_df, signals_df):
-    """
-    Prints a summary of how often signals fire for each market.
-    Useful for checking if thresholds are too tight or too loose.
-    """
-    print("\n--- Signal Frequency (% of days with active signal) ---")
-    total_days = len(signals_df)
-    for ticker in signals_df.columns:
-        buys  = (signals_df[ticker] == 1).sum()
-        sells = (signals_df[ticker] == -1).sum()
-        total = buys + sells
-        pct   = total / total_days * 100
-        print(f"  {ticker:<8}  Buy: {buys:>4}  Sell: {sells:>4}  Total: {total:>4}  ({pct:.1f}% of days)")
+    return filtered, zscores
 
 
 if __name__ == "__main__":
     path = os.path.join("data", "processed", "close_prices_clean.csv")
     close_df = pd.read_csv(path, index_col=0, parse_dates=True)
 
-    # Calculate Z-Scores
-    zscores = compute_zscores(close_df)
+    from signals.trend import volatility_sized_positions
+    positions, signal, vol = volatility_sized_positions(close_df)
 
-    # Generate signals
-    signals = generate_signals(zscores)
+    filtered, zscores = overstretch_filter(positions, close_df)
 
     print("--- Z-Scores (last 5 rows) ---")
     print(zscores.tail().round(2))
 
-    print("\n--- Signals (last 5 rows) ---")
-    print(signals.tail())
+    print("\n--- Positions Before Filter (last 5 rows) ---")
+    print(positions.tail().round(3))
 
-    # Signal frequency summary
-    signal_summary(zscores, signals)
+    print("\n--- Positions After Filter (last 5 rows) ---")
+    print(filtered.tail().round(3))
 
-    print("\n--- Most Recent Z-Scores ---")
-    latest = zscores.iloc[-1].sort_values()
-    for ticker, z in latest.items():
-        arrow = "BUY  <--" if z < -ZSCORE_ENTRY else "SELL <--" if z > ZSCORE_ENTRY else ""
-        print(f"  {ticker:<8} Z: {z:>6.2f}  {arrow}")
+    print("\n--- How many positions were reduced today ---")
+    today_before = positions.iloc[-1]
+    today_after  = filtered.iloc[-1]
+    reduced = (today_before != today_after).sum()
+    print(f"  {reduced} out of {len(today_before)} markets had positions reduced")

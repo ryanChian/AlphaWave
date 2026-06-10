@@ -1,44 +1,43 @@
-# config.py
 from datetime import datetime, timedelta
 
 # --- Universe ---
 FUTURES_UNIVERSE = {
-    "equity":  ["ES=F", "NQ=F"],
-    "crypto":  ["BTC=F", "ETH=F"],
-    "metals":  ["GC=F", "SI=F", "HG=F"],
-    "energy":  ["CL=F", "NG=F"],
+    "equity":      ["ES=F", "NQ=F"],
+    "crypto":      ["BTC=F", "ETH=F"],
+    "metals":      ["GC=F", "SI=F", "HG=F"],
+    "energy":      ["CL=F", "NG=F"],
+    "rates":       ["ZT=F", "ZF=F", "ZN=F"],
+    "fx":          ["6E=F", "6J=F", "6B=F", "6A=F", "6C=F"]
 }
 
 ALL_TICKERS = [t for group in FUTURES_UNIVERSE.values() for t in group]
 
 # --- Data ---
 END_DATE   = datetime.today().strftime("%Y-%m-%d")
-START_DATE = (datetime.today() - timedelta(days=365*5)).strftime("%Y-%m-%d")
+START_DATE = (datetime.today() - timedelta(days=365*14)).strftime("%Y-%m-%d")
 DATA_DIR   = "data/"
 INTERVAL   = "1d"
 
-# --- Z-Score Signal ---
-ZSCORE_LOOKBACK   = 5     # 5 trading days (one week)
-VOL_LOOKBACK      = 21    # 21 days for realized volatility
-ZSCORE_ENTRY      = 1.5   # entry threshold
-ZSCORE_EXIT       = 0.1   # exit when Z-Score returns to near zero
+# --- Trend Signal (Momentum) ---
+MOMENTUM_LOOKBACK = 252        # 12M — best performing signal
+VOL_LOOKBACK      = 21
 ANNUALIZATION     = 252
 
-# --- Stop Loss ---
-STOP_LOSS_K       = 1.5   # 1.5x daily vol
+# --- Z-Score Filter (Mean Reversion Risk Reducer) ---
+ZSCORE_LOOKBACK   = 5          # 5 day return
+ZSCORE_THRESHOLD  = 2.0        # reduce position if market overstretched
+POSITION_REDUCE   = 0.5        # cut position in half when overstretched
 
-# --- Time Stop ---
-MAX_HOLD_DAYS     = 5     # exit after 5 days if neither target nor stop hit
-
-# --- Position Sizing ---
-TARGET_VOL        = 0.4  # 10% annualized target vol per position
-MAX_POSITION      = 2.0   # max leverage per market
-MAX_CLASS_EXPOSURE = 0.40 # max 40% in any one asset class
-MAX_PORTFOLIO_VOL  = 0.5 # 15% annualized portfolio vol cap
+# --- Volatility Targeting ---
+TARGET_VOL         = 0.10
+MAX_POSITION       = 2.0
+MAX_CLASS_EXPOSURE = 0.40
+MAX_PORTFOLIO_VOL  = 0.15
 
 # --- Costs ---
-SLIPPAGE_BPS             = 2
+SLIPPAGE_BPS             = 5
 COMMISSION_PER_CONTRACT  = 2.50
 
 # --- Backtest ---
+REBALANCE_FREQ  = "ME"
 INITIAL_CAPITAL = 100_000
