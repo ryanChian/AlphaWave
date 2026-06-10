@@ -7,7 +7,6 @@ FUTURES_UNIVERSE = {
     "crypto":  ["BTC=F", "ETH=F"],
     "metals":  ["GC=F", "SI=F", "HG=F"],
     "energy":  ["CL=F", "NG=F"],
-    "fx":      ["6E=F"]
 }
 
 ALL_TICKERS = [t for group in FUTURES_UNIVERSE.values() for t in group]
@@ -32,13 +31,13 @@ STOP_LOSS_K       = 1.5   # 1.5x daily vol
 MAX_HOLD_DAYS     = 5     # exit after 5 days if neither target nor stop hit
 
 # --- Position Sizing ---
-TARGET_VOL        = 0.10  # 10% annualized target vol per position
+TARGET_VOL        = 0.4  # 10% annualized target vol per position
 MAX_POSITION      = 2.0   # max leverage per market
 MAX_CLASS_EXPOSURE = 0.40 # max 40% in any one asset class
-MAX_PORTFOLIO_VOL  = 0.15 # 15% annualized portfolio vol cap
+MAX_PORTFOLIO_VOL  = 0.5 # 15% annualized portfolio vol cap
 
 # --- Costs ---
-SLIPPAGE_BPS             = 5
+SLIPPAGE_BPS             = 2
 COMMISSION_PER_CONTRACT  = 2.50
 
 # --- Backtest ---
