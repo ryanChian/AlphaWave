@@ -76,7 +76,7 @@ def main():
             df = df[df.index >= pd.Timestamp(args.start, tz="UTC")]
         if args.end:
             df = df[df.index < pd.Timestamp(args.end, tz="UTC")]
-        report(run_backtest(df, sym))
+        report(run_backtest(df, sym, config.params_for(sym)))
 
     if not any_found:
         sys.exit("No data files. Run with --synthetic to smoke-test the engine.")

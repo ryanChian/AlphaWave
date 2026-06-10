@@ -1,9 +1,11 @@
-"""fetch.py — one-time historical pull from Yahoo Finance.
+"""fetch.py — historical pull from Yahoo Finance, per-symbol intervals.
 
-Pipeline: fetch.py → data/cache/{SYMBOL}.csv → clean.py → backtest.py
-Symbols are Yahoo tickers (config.SYMBOLS, e.g. "BTC-USD") end to end —
-one naming scheme, no mapping layer. Filenames match exactly what
-backtest.load_csv() looks for.
+BTC-USD: daily candles, 5 years (long history, patient cross strategy)
+ETH-USD: 1-hour candles resampled to 4h, 730 days (yfinance caps hourly
+         history at 730 days and has NO native 4h interval — we build it)
+
+Pipeline: fetch.py → data/cache/{SYMBOL}.csv → clean.py → backtest
+Run from repo root:  python3 -m data.fetch
 """
 import os
 from datetime import datetime, timedelta, timezone
@@ -13,40 +15,50 @@ import yfinance as yf
 
 import config
 
+# interval, lookback_days, resample_to (None = keep as fetched)
+FETCH_PLAN = {
+    "BTC-USD": ("1d", 1825, None),
+    "ETH-USD": ("1h", 729, "4h"),   # 729 not 730 — stay under Yahoo's cap
+}
 
-def fetch_ohlcv(ticker: str, lookback_days: int = config.LOOKBACK_DAYS) -> pd.DataFrame:
-    # yfinance `period` only accepts fixed tokens (1y, 5y, max...) — an
-    # arbitrary "1825d" raises. Use an explicit start date instead.
-    start = (datetime.now(timezone.utc) - timedelta(days=lookback_days)).date()
-    df = yf.download(ticker, start=str(start), interval="1d",
-                     auto_adjust=True, progress=False)
 
-    if df is None or df.empty:
-        raise RuntimeError(
-            f"{ticker}: Yahoo returned no data (bad ticker or rate limit). "
-            "Refusing to write an empty file.")
-
-    # Recent yfinance returns MultiIndex columns even for one ticker
+def _flatten(df: pd.DataFrame) -> pd.DataFrame:
     df.columns = [c[0].lower() if isinstance(c, tuple) else str(c).lower()
                   for c in df.columns]
     df.index = pd.to_datetime(df.index, utc=True)
     df.index.name = "date"
-
     df = df[["open", "high", "low", "close", "volume"]]
-    df = df[~df.index.duplicated(keep="last")].sort_index()
+    return df[~df.index.duplicated(keep="last")].sort_index()
 
-    if len(df) < lookback_days * 0.9:
-        print(f"  WARNING: asked for ~{lookback_days} candles, got {len(df)}. "
-              "Yahoo's history may be capped for this ticker — check before trusting.")
+
+def _resample(df: pd.DataFrame, rule: str) -> pd.DataFrame:
+    out = df.resample(rule).agg({"open": "first", "high": "max", "low": "min",
+                                 "close": "last", "volume": "sum"})
+    return out.dropna(subset=["open", "high", "low", "close"])
+
+
+def fetch_symbol(symbol: str) -> pd.DataFrame:
+    interval, lookback, resample_to = FETCH_PLAN[symbol]
+    start = (datetime.now(timezone.utc) - timedelta(days=lookback)).date()
+    df = yf.download(symbol, start=str(start), interval=interval,
+                     auto_adjust=True, progress=False)
+    if df is None or df.empty:
+        raise RuntimeError(f"{symbol}: Yahoo returned no data (rate limit or "
+                           "bad ticker). Refusing to write an empty file.")
+    df = _flatten(df)
+    if resample_to:
+        df = _resample(df, resample_to)
     return df
 
 
-def fetch_all() -> dict[str, pd.DataFrame]:
+def fetch_all() -> dict:
     os.makedirs(config.DATA_DIR, exist_ok=True)
     result = {}
     for symbol in config.SYMBOLS:
-        print(f"Fetching {symbol}...")
-        df = fetch_ohlcv(symbol)
+        interval, lookback, resample_to = FETCH_PLAN[symbol]
+        label = resample_to or interval
+        print(f"Fetching {symbol} ({label} candles, {lookback}d lookback)...")
+        df = fetch_symbol(symbol)
         path = os.path.join(config.DATA_DIR, f"{symbol}{config.DATA_EXT}")
         df.to_csv(path)
         result[symbol] = df
