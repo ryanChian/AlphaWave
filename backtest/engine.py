@@ -74,3 +74,5 @@ if __name__ == "__main__":
     from backtest.metrics import full_report, print_report
     costs_total = costs.sum() * INITIAL_CAPITAL
     print_report(full_report(equity, trades, positions, costs_total))
+    from backtest.metrics import print_annual_returns
+    print_annual_returns(equity)

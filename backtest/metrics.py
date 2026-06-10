@@ -29,12 +29,10 @@ def equity_metrics(equity: pd.Series) -> dict:
     downside = rets[rets < 0]
     sortino = (rets.mean() / downside.std()) * np.sqrt(ANNUALIZATION) if len(downside) > 1 else np.nan
 
-    # Drawdown
     running_max = equity.cummax()
     drawdown = equity / running_max - 1
     max_dd = drawdown.min()
 
-    # Longest time underwater (days from peak to recovery)
     underwater = drawdown < 0
     longest_uw = 0
     current = 0
@@ -62,7 +60,6 @@ def trade_metrics(trades: pd.DataFrame) -> dict:
     trades: one row per closed trade with columns:
       ticker, direction (+1/-1), entry_date, exit_date,
       entry_price, exit_price, size, pnl, exit_reason
-      exit_reason in {"take_profit", "stop_loss", "time_stop"}
     """
     if trades.empty:
         return {"n_trades": 0}
@@ -95,9 +92,7 @@ def trade_metrics(trades: pd.DataFrame) -> dict:
 
 def turnover_metrics(positions: pd.DataFrame) -> dict:
     """
-    positions: daily DataFrame of position sizes (signed leverage units),
-    one column per ticker, indexed by date.
-    Turnover = average daily sum of absolute position changes, annualized.
+    positions: daily DataFrame of position sizes (signed leverage units).
     """
     daily_turnover = positions.diff().abs().sum(axis=1)
     return {
@@ -140,8 +135,83 @@ def print_report(report: dict):
     print("=" * 46)
 
 
+def annual_returns(equity: pd.Series) -> pd.DataFrame:
+    """
+    Breaks down performance year by year.
+    Shows exactly when the strategy made and lost money.
+    """
+    equity = equity.dropna()
+
+    results = []
+    for year in equity.index.year.unique():
+        year_eq = equity[equity.index.year == year]
+        if len(year_eq) < 2:
+            continue
+
+        start  = year_eq.iloc[0]
+        end    = year_eq.iloc[-1]
+        ret    = (end / start) - 1
+
+        rolling_max = year_eq.cummax()
+        dd          = (year_eq - rolling_max) / rolling_max
+        max_dd      = dd.min()
+
+        daily_rets  = year_eq.pct_change().dropna()
+        vol         = daily_rets.std() * np.sqrt(ANNUALIZATION)
+        sharpe      = (daily_rets.mean() / daily_rets.std()) * np.sqrt(ANNUALIZATION) if daily_rets.std() > 0 else np.nan
+
+        results.append({
+            "year":     year,
+            "return":   ret,
+            "vol":      vol,
+            "sharpe":   sharpe,
+            "max_dd":   max_dd,
+            "start_eq": start,
+            "end_eq":   end
+        })
+
+    df = pd.DataFrame(results).set_index("year")
+    return df
+
+
+def print_annual_returns(equity: pd.Series):
+    """
+    Prints a clean year by year performance table.
+    """
+    df = annual_returns(equity)
+
+    print("\n" + "=" * 70)
+    print("  YEAR BY YEAR PERFORMANCE")
+    print("=" * 70)
+    print(f"  {'Year':<6} {'Return':>10} {'Vol':>8} {'Sharpe':>8} {'Max DD':>10} {'End Equity':>12}")
+    print("-" * 70)
+
+    for year, row in df.iterrows():
+        flag = " <--" if row["return"] < -0.10 else ""
+        print(f"  {year:<6} "
+              f"{row['return']*100:>9.1f}% "
+              f"{row['vol']*100:>7.1f}% "
+              f"{row['sharpe']:>8.2f} "
+              f"{row['max_dd']*100:>9.1f}% "
+              f"${row['end_eq']:>11,.0f}"
+              f"{flag}")
+
+    print("=" * 70)
+
+    positive_years = (df["return"] > 0).sum()
+    negative_years = (df["return"] < 0).sum()
+    best_year      = df["return"].idxmax()
+    worst_year     = df["return"].idxmin()
+
+    print(f"\n  Positive years: {positive_years} / {len(df)}")
+    print(f"  Negative years: {negative_years} / {len(df)}")
+    print(f"  Best year:      {best_year} ({df.loc[best_year, 'return']*100:.1f}%)")
+    print(f"  Worst year:     {worst_year} ({df.loc[worst_year, 'return']*100:.1f}%)")
+    print("=" * 70)
+
+
 if __name__ == "__main__":
-    # Self-test with synthetic data so you can validate before engine exists
+    # Self-test with synthetic data
     np.random.seed(42)
     dates = pd.bdate_range("2021-01-01", periods=1000)
     fake_rets = np.random.normal(0.0004, 0.008, 1000)
@@ -161,3 +231,4 @@ if __name__ == "__main__":
     })
 
     print_report(full_report(equity, fake_trades))
+    print_annual_returns(equity)
