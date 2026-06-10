@@ -83,7 +83,10 @@ def run_backtest(df: pd.DataFrame, symbol: str) -> dict:
 
         # ---- Evaluate today's close → queue orders for tomorrow's open ----
         if in_pos and z_exit[i]:
-            pending_exit = True
+            # Crash protection mode: only honor zscore exit if the trade is
+            # losing. Winners run to TP/stop instead of being beheaded early.
+            if (not config.ZSCORE_EXIT_ONLY_WHEN_RED) or c[i] < entry_px:
+                pending_exit = True
         if (not in_pos) and entry_sig[i]:
             pending_entry = True
 

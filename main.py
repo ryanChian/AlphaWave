@@ -56,6 +56,8 @@ def make_synthetic(n=900, seed=7) -> pd.DataFrame:
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--synthetic", action="store_true")
+    p.add_argument("--start", help="backtest start date, e.g. 2024-01-01")
+    p.add_argument("--end", help="backtest end date, e.g. 2024-01-01")
     args = p.parse_args()
 
     if args.synthetic:
@@ -69,7 +71,12 @@ def main():
             print(f"[skip] {path} not found — run data/fetch.py then data/clean.py first.")
             continue
         any_found = True
-        report(run_backtest(load_csv(path), sym))
+        df = load_csv(path)
+        if args.start:
+            df = df[df.index >= pd.Timestamp(args.start, tz="UTC")]
+        if args.end:
+            df = df[df.index < pd.Timestamp(args.end, tz="UTC")]
+        report(run_backtest(df, sym))
 
     if not any_found:
         sys.exit("No data files. Run with --synthetic to smoke-test the engine.")
