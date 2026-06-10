@@ -27,8 +27,9 @@ def run_backtest(close_df):
     portfolio_returns = (positions.shift(1) * returns).sum(axis=1)
 
     # Transaction costs — only on rebalance days when positions change
-    turnover     = positions.diff().abs().sum(axis=1)
-    daily_costs  = turnover * (5 / 10000)
+    from backtest.costs import daily_portfolio_costs
+    cost_dollars = daily_portfolio_costs(positions, close_df)
+    daily_costs  = cost_dollars / INITIAL_CAPITAL   # dollars -> return units
     net_returns  = portfolio_returns - daily_costs
 
     # Equity curve

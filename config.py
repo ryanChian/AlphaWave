@@ -3,7 +3,6 @@ from datetime import datetime, timedelta
 # --- Universe ---
 FUTURES_UNIVERSE = {
     "equity":      ["ES=F", "NQ=F"],
-    "crypto":      ["BTC=F", "ETH=F"],
     "metals":      ["GC=F", "SI=F", "HG=F"],
     "energy":      ["CL=F", "NG=F"],
     "rates":       ["ZT=F", "ZF=F", "ZN=F"],

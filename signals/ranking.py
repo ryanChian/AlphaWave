@@ -62,20 +62,13 @@ def recent_performance_score(close_df, lookback=63):
 
 
 def drawdown_score(close_df, lookback=63):
-    """
-    Is this market currently hurting the portfolio?
-    Markets in deep recent drawdown get lower scores.
-    """
-    returns = close_df.pct_change()
-
-    # Rolling 63-day drawdown for each market
-    rolling_max = close_df.rolling(lookback).max()
-    drawdown    = (close_df - rolling_max) / rolling_max
-
-    # Less negative drawdown = better score
-    # Rank: market with smallest drawdown gets highest score
-    score = drawdown.rank(axis=1, pct=True)
-    return score
+    from signals.trend import momentum_signal
+    sig = momentum_signal(close_df, lookback=252).shift(1)
+    aligned_rets = sig * close_df.pct_change()
+    cum = (1 + aligned_rets).cumprod()
+    rolling_max = cum.rolling(lookback).max()
+    drawdown = (cum - rolling_max) / rolling_max
+    return drawdown.rank(axis=1, pct=True)
 
 
 def composite_rank(close_df,

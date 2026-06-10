@@ -68,19 +68,10 @@ def cost_summary(daily_costs, n_years=5):
 if __name__ == "__main__":
     path = os.path.join("data", "processed", "close_prices_clean.csv")
     close_df = pd.read_csv(path, index_col=0, parse_dates=True)
-
-    from signals.zscore import compute_zscores, generate_signals
-    from portfolio.sizing import position_size
-    from portfolio.risk_controls import apply_all_controls
-
-    zscores   = compute_zscores(close_df)
-    signals   = generate_signals(zscores)
-    positions = position_size(signals, close_df)
-    positions, _ = apply_all_controls(positions, close_df)
-
+    from portfolio.sizing import build_positions
+    positions, _ = build_positions(close_df)
     daily_costs = daily_portfolio_costs(positions, close_df)
+    n_years = len(close_df) / 252
+    cost_summary(daily_costs, n_years=n_years)
 
-    cost_summary(daily_costs)
-
-    print("\n--- Daily Costs (last 5 rows) ---")
-    print(daily_costs.tail())
+ 
