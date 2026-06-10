@@ -8,7 +8,7 @@
 import pandas as pd
 
 import config
-from strategy.strategy import add_signals
+from strategy.signals import add_signals
 
 
 def _cost_mult_buy() -> float:
