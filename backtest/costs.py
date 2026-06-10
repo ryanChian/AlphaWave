@@ -10,14 +10,11 @@ from config import SLIPPAGE_BPS, COMMISSION_PER_CONTRACT, INITIAL_CAPITAL
 
 def trade_cost(notional, n_contracts=1):
     """
-    Calculates total cost of a single trade.
+    Cost of a single trade.
+    Used by the engine when a position opens or closes.
 
-    Two components:
-    1. Slippage — a % of the notional value traded
-    2. Commission — flat fee per contract
-
-    notional   = dollar value of the position (price x contract size)
-    n_contracts = number of contracts traded (default 1)
+    notional    = dollar value of the trade
+    n_contracts = number of contracts (default 1)
     """
     slippage   = notional * (SLIPPAGE_BPS / 10000)
     commission = n_contracts * COMMISSION_PER_CONTRACT
@@ -26,23 +23,25 @@ def trade_cost(notional, n_contracts=1):
 
 def daily_portfolio_costs(positions, close_df):
     """
-    Calculates total trading costs for the whole portfolio each day.
+    Total trading costs for the whole portfolio each day.
 
-    Costs only occur when positions CHANGE — holding a position
-    costs nothing, only entering or exiting does.
+    Costs only happen when positions CHANGE.
+    Holding a position costs nothing — only entering or exiting does.
 
-    Returns a Series of daily costs in dollar terms.
+    Position is already expressed as fraction of capital:
+        0.5 position on $100k = $50k notional
+    So notional = position_change x INITIAL_CAPITAL
     """
-    # Position changes day to day
+    # How much did each position change day to day
     position_changes = positions.diff().abs()
 
-    # Notional value of each change = position change x price x capital
-    notional_changes = position_changes * close_df * INITIAL_CAPITAL
+    # Dollar value of each change
+    notional_changes = position_changes * INITIAL_CAPITAL
 
-    # Apply slippage to each market
+    # Slippage on each change
     slippage_costs = notional_changes * (SLIPPAGE_BPS / 10000)
 
-    # Commission — assume 1 contract per position change per market
+    # Commission per contract per market that changed
     commission_costs = (position_changes > 0).astype(int) * COMMISSION_PER_CONTRACT
 
     # Total cost per day across all markets
@@ -55,7 +54,7 @@ def cost_summary(daily_costs, n_years=5):
     """
     Prints a summary of trading costs.
     """
-    total = daily_costs.sum()
+    total  = daily_costs.sum()
     annual = total / n_years
     per_day = daily_costs.mean()
 

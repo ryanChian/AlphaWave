@@ -20,7 +20,7 @@ INTERVAL   = "1d"
 # --- Z-Score Signal ---
 ZSCORE_LOOKBACK   = 5     # 5 trading days (one week)
 VOL_LOOKBACK      = 21    # 21 days for realized volatility
-ZSCORE_ENTRY      = 1.2   # entry threshold
+ZSCORE_ENTRY      = 1.5   # entry threshold
 ZSCORE_EXIT       = 0.1   # exit when Z-Score returns to near zero
 ANNUALIZATION     = 252
 
@@ -37,7 +37,7 @@ MAX_CLASS_EXPOSURE = 0.40 # max 40% in any one asset class
 MAX_PORTFOLIO_VOL  = 0.5 # 15% annualized portfolio vol cap
 
 # --- Costs ---
-SLIPPAGE_BPS             = 5
+SLIPPAGE_BPS             = 2
 COMMISSION_PER_CONTRACT  = 2.50
 
 # --- Backtest ---
