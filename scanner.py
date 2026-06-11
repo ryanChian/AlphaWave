@@ -29,7 +29,7 @@ def save_signals(signals: list) -> None:
 
 def scan() -> None:
     print(f"\n{'='*60}")
-    print(f"CRYPTOWAVE SIGNAL SCANNER")
+    print(f"ALPHAWAVE SIGNAL SCANNER")
     print(f"Run time: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}")
     print(f"{'='*60}\n")
 
