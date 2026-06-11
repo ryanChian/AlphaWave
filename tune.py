@@ -1,14 +1,7 @@
 """Parameter tuner with overfitting guard — fractional split version.
 
-Splits each symbol's data 70% TRAIN / 30% TEST by row count (works for any
-bar frequency and history length). Grid-searches TRAIN only, then shows the
-top combos' performance on unseen TEST data.
-
-RULE: only trust a combo where train AND test Sharpe are BOTH positive
-and roughly similar. Big gap = memorization.
-
-Run:  python3 tune.py ETH-USD
-      python3 tune.py BTC-USD
+Run: python tune.py ETH-USD
+     python tune.py QQQ
 """
 import itertools
 import sys
@@ -22,25 +15,43 @@ from backtest.engine import run_backtest
 from main import load_csv
 
 TRAIN_FRACTION   = 0.70
-MIN_TRADES_TRAIN = 8
+MIN_TRADES_TRAIN = 5
 
-# Grids per symbol — periods are in CANDLES (ETH = 4h candles, 6/day).
-GRIDS = {
-    "ETH-USD": {
-        "SLOPE_LOOKBACK": [3, 6, 12, 24],       # 12h, 1d, 2d, 4d
-        "STOP_LOSS":      [0.04, 0.05, 0.07],
-        "TAKE_PROFIT":    [0.06, 0.08, 0.12],
-        "ZSCORE_EXIT":    [-1.0, -1.5, -2.0],
-        "TREND_SMA":      [42, 60, 90],          # 7d, 10d, 15d
-    },
-    "BTC-USD": {
-        "STOP_LOSS":      [0.07, 0.09],
-        "TAKE_PROFIT":    [0.12, 0.15, 0.20],
-        "ZSCORE_EXIT":    [-1.0, -1.5],
-        "RSI_MIN":        [30, 35],
-        "RSI_MAX":        [65, 70],
-    },
+_EQUITY_GRID = {
+    "STOP_LOSS":   [0.04, 0.05, 0.06],
+    "TAKE_PROFIT": [0.08, 0.10, 0.12],
+    "ZSCORE_EXIT": [-1.0, -1.5, -2.0],
+    "RSI_MIN":     [30, 35],
+    "RSI_MAX":     [65, 70],
 }
+
+_CRYPTO_GRID = {
+    "STOP_LOSS":   [0.05, 0.06, 0.07],
+    "TAKE_PROFIT": [0.10, 0.12, 0.15],
+    "ZSCORE_EXIT": [-1.0, -1.5, -2.0],
+    "RSI_MIN":     [30, 35],
+    "RSI_MAX":     [65, 70],
+}
+
+GRIDS = {
+    "ETH-USD":  {**_CRYPTO_GRID, "VOLUME_MULTIPLIER": [1.0, 1.05]},
+    "LINK-USD": _CRYPTO_GRID,
+    "QQQ":      _EQUITY_GRID,
+    "IWM":      _EQUITY_GRID,
+    "COIN":     _CRYPTO_GRID,
+    "NVDA":     _EQUITY_GRID,
+    "EEM":      _EQUITY_GRID,
+    "SMH": _EQUITY_GRID,
+    "APP":  _EQUITY_GRID,
+    "AMAT": _EQUITY_GRID,
+    "SOFI": _EQUITY_GRID,
+    "CVNA": _EQUITY_GRID,
+    "CELH": _EQUITY_GRID,
+}
+
+INT_PARAMS = ("EMA_FAST", "EMA_SLOW", "RSI_PERIOD", "TREND_SMA", "REGIME_SMA",
+              "SLOPE_LOOKBACK", "ZSCORE_WINDOW", "VOLUME_AVG_WINDOW",
+              "RSI_MIN", "RSI_MAX")
 
 
 def sharpe(eq: pd.Series) -> float:
@@ -52,16 +63,11 @@ def sharpe(eq: pd.Series) -> float:
     return float(d.mean() / d.std() * np.sqrt(ppy)) if d.std() > 0 else 0.0
 
 
-INT_PARAMS = ("EMA_FAST", "EMA_SLOW", "RSI_PERIOD", "TREND_SMA", "REGIME_SMA",
-              "SLOPE_LOOKBACK", "ZSCORE_WINDOW", "VOLUME_AVG_WINDOW",
-              "RSI_MIN", "RSI_MAX")
-
-
 def evaluate(df, symbol, overrides):
     base = dict(config.DEFAULTS)
     base.update(config.SYMBOL_PARAMS.get(symbol, {}))
     base.update(overrides)
-    for k in INT_PARAMS:           # DataFrame round-trips coerce ints → floats
+    for k in INT_PARAMS:
         if k in base:
             base[k] = int(base[k])
     p = SimpleNamespace(**base)
@@ -89,7 +95,7 @@ def main():
         if "RSI_MIN" in ov and "RSI_MAX" in ov and ov["RSI_MIN"] >= ov["RSI_MAX"]:
             continue
         if "STOP_LOSS" in ov and "TAKE_PROFIT" in ov and ov["TAKE_PROFIT"] <= ov["STOP_LOSS"]:
-            continue   # never risk more than the reward target
+            continue
         s, n, r = evaluate(train, symbol, ov)
         if n < MIN_TRADES_TRAIN:
             continue

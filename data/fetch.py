@@ -1,11 +1,7 @@
-"""fetch.py — historical pull from Yahoo Finance, per-symbol intervals.
-
-BTC-USD: daily candles, 5 years (long history, patient cross strategy)
-ETH-USD: 1-hour candles resampled to 4h, 730 days (yfinance caps hourly
-         history at 730 days and has NO native 4h interval — we build it)
+"""fetch.py — historical pull from Yahoo Finance.
 
 Pipeline: fetch.py → data/cache/{SYMBOL}.csv → clean.py → backtest
-Run from repo root:  python3 -m data.fetch
+Run from repo root: python -m data.fetch
 """
 import os
 from datetime import datetime, timedelta, timezone
@@ -15,10 +11,19 @@ import yfinance as yf
 
 import config
 
-# interval, lookback_days, resample_to (None = keep as fetched)
 FETCH_PLAN = {
-    "BTC-USD": ("1d", 1825, None),
-    "ETH-USD": ("1h", 729, "4h"),   # 729 not 730 — stay under Yahoo's cap
+    "ETH-USD":  ("1d", 1825, None),
+    "LINK-USD": ("1d", 1825, None),
+    "QQQ":      ("1d", 1825, None),
+    "IWM":      ("1d", 1825, None),
+    "COIN":     ("1d", 1825, None),
+    "NVDA":     ("1d", 1825, None),
+    "EEM":      ("1d", 1825, None),
+    "SMH":      ("1d", 1825, None),
+    "APP":      ("1d", 1825, None),
+    "AMAT":     ("1d", 1825, None),
+    "CVNA":     ("1d", 1825, None),
+    "CELH":     ("1d", 1825, None),
 }
 
 
@@ -32,8 +37,9 @@ def _flatten(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def _resample(df: pd.DataFrame, rule: str) -> pd.DataFrame:
-    out = df.resample(rule).agg({"open": "first", "high": "max", "low": "min",
-                                 "close": "last", "volume": "sum"})
+    out = df.resample(rule).agg({"open": "first", "high": "max",
+                                  "low": "min", "close": "last",
+                                  "volume": "sum"})
     return out.dropna(subset=["open", "high", "low", "close"])
 
 
@@ -43,8 +49,7 @@ def fetch_symbol(symbol: str) -> pd.DataFrame:
     df = yf.download(symbol, start=str(start), interval=interval,
                      auto_adjust=True, progress=False)
     if df is None or df.empty:
-        raise RuntimeError(f"{symbol}: Yahoo returned no data (rate limit or "
-                           "bad ticker). Refusing to write an empty file.")
+        raise RuntimeError(f"{symbol}: Yahoo returned no data.")
     df = _flatten(df)
     if resample_to:
         df = _resample(df, resample_to)
@@ -54,7 +59,7 @@ def fetch_symbol(symbol: str) -> pd.DataFrame:
 def fetch_all() -> dict:
     os.makedirs(config.DATA_DIR, exist_ok=True)
     result = {}
-    for symbol in config.SYMBOLS:
+    for symbol in FETCH_PLAN:
         interval, lookback, resample_to = FETCH_PLAN[symbol]
         label = resample_to or interval
         print(f"Fetching {symbol} ({label} candles, {lookback}d lookback)...")
