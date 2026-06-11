@@ -17,7 +17,7 @@ CRYPTO_SYMBOLS = {
 def _fetch_equity(symbol: str) -> pd.DataFrame:
     url = (
         f"https://www.alphavantage.co/query"
-        f"?function=TIME_SERIES_DAILY_ADJUSTED"
+        f"?function=TIME_SERIES_DAILY"
         f"&symbol={symbol}"
         f"&outputsize=compact"
         f"&apikey={AV_KEY}"
@@ -36,7 +36,6 @@ def _fetch_equity(symbol: str) -> pd.DataFrame:
     df.index = pd.to_datetime(df.index, utc=True)
     df.index.name = "date"
     df.columns = [c.split(". ")[-1].lower() for c in df.columns]
-    df = df.rename(columns={"adjusted close": "adj_close"})
     df = df[["open", "high", "low", "close", "volume"]].astype(float)
     return df.sort_index()
 
