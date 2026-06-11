@@ -1,21 +1,30 @@
 """scanner.py — daily signal scanner for all 12 validated assets.
 
-Run once after market close every day:
-    python scanner.py
-
-Fetches fresh data, runs entry logic, prints any assets with active
-entry signals. No exchange connection needed — this is the paper
-trading alert system.
+Runs automatically on PythonAnywhere at 4:05pm ET daily.
+Uses Alpha Vantage for data (Yahoo Finance blocked on cloud IPs).
 """
+import json
 import os
 from datetime import datetime, timezone
 
-import pandas as pd
-
 import config
-from data.fetch import fetch_symbol
+from data.av_fetch import av_fetch
 from data.clean import clean
 from strategy.signals import add_signals
+
+SIGNALS_LOG = "signals.json"
+
+
+def load_signals() -> list:
+    if os.path.exists(SIGNALS_LOG):
+        with open(SIGNALS_LOG) as f:
+            return json.load(f)
+    return []
+
+
+def save_signals(signals: list) -> None:
+    with open(SIGNALS_LOG, "w") as f:
+        json.dump(signals, f, indent=2)
 
 
 def scan() -> None:
@@ -26,64 +35,59 @@ def scan() -> None:
 
     signals_found = []
     no_signal = []
+    existing = load_signals()
 
     for symbol in config.SYMBOLS:
         try:
-            # Fresh data pull
-            df = fetch_symbol(symbol)
+            df = av_fetch(symbol)
             df = clean(df)
-
-            # Run signals with this symbol's validated params
             p = config.params_for(symbol)
             df = add_signals(df, p)
 
-            # Check last closed candle (yesterday's close)
             last = df.iloc[-1]
-            prev = df.iloc[-2]
-
             entry = bool(df["entry_signal"].iloc[-1])
-            rsi   = round(float(last["rsi"]), 1)
-            close = round(float(last["close"]), 4)
-            ema_fast = round(float(last["ema_fast"]), 4)
-            ema_slow = round(float(last["ema_slow"]), 4)
-            above_200 = bool(last["close"] > last["sma_200"])
-            above_50  = bool(last["close"] > last["sma_50"])
+            rsi    = round(float(last["rsi"]), 1)
+            close  = round(float(last["close"]), 4)
+            date   = str(df.index[-1].date())
 
-            if entry:
-                signals_found.append({
-                    "symbol": symbol,
-                    "close": close,
-                    "rsi": rsi,
-                    "ema_fast": ema_fast,
-                    "ema_slow": ema_slow,
-                    "above_200": above_200,
-                    "above_50": above_50,
-                })
+            # Skip if already logged today
+            already_logged = any(
+                s["symbol"] == symbol and s["signal_date"] == date
+                for s in existing
+            )
+
+            if entry and not already_logged:
+                signal = {
+                    "symbol":      symbol,
+                    "signal_date": date,
+                    "close":       close,
+                    "rsi":         rsi,
+                    "status":      "pending_entry",
+                    "entry_px":    None,
+                    "exit_px":     None,
+                    "exit_date":   None,
+                    "exit_reason": None,
+                }
+                signals_found.append(signal)
+                existing.append(signal)
+                print(f"  🟢 SIGNAL: {symbol}")
+                print(f"     Close      : {close}")
+                print(f"     RSI        : {rsi}")
+                print(f"     Date       : {date}")
+                print(f"     ACTION     : BUY at tomorrow's open\n")
             else:
                 no_signal.append(symbol)
 
         except Exception as e:
             print(f"  ERROR {symbol}: {e}")
 
-    # Print results
-    if signals_found:
-        print(f"🟢 ENTRY SIGNALS FOUND ({len(signals_found)}):\n")
-        for s in signals_found:
-            print(f"  {'='*50}")
-            print(f"  {s['symbol']}")
-            print(f"  Close     : {s['close']}")
-            print(f"  RSI       : {s['rsi']}")
-            print(f"  EMA 9     : {s['ema_fast']}")
-            print(f"  EMA 21    : {s['ema_slow']}")
-            print(f"  Above 50  : {s['above_50']}")
-            print(f"  Above 200 : {s['above_200']}")
-            print(f"  ACTION    : BUY at tomorrow's open")
-            print(f"  {'='*50}\n")
-    else:
+    save_signals(existing)
+
+    if not signals_found:
         print("⬜ No entry signals today. Stay in cash.\n")
 
     print(f"Scanned {len(config.SYMBOLS)} assets — "
-          f"{len(signals_found)} signal(s), {len(no_signal)} no signal\n")
+          f"{len(signals_found)} new signal(s)\n")
 
 
 if __name__ == "__main__":
