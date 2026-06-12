@@ -24,6 +24,16 @@ FETCH_PLAN = {
     "AMAT":     ("1d", 1825, None),
     "CVNA":     ("1d", 1825, None),
     "CELH":     ("1d", 1825, None),
+    "AMZN":     ("1d", 1825, None),
+    "TMDX":     ("1d", 1825, None),
+    "PODD":     ("1d", 1825, None),
+    "RUN":      ("1d", 1825, None),
+    "LMT":      ("1d", 1825, None),
+    "GE":       ("1d", 1825, None),
+    "CAT":      ("1d", 1825, None),
+    "WMT":      ("1d", 1825, None),
+    "GS":       ("1d", 1825, None),
+    "MS":       ("1d", 1825, None),
 }
 
 
