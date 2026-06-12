@@ -3,8 +3,8 @@ from types import SimpleNamespace
 SYMBOLS = [
     "ETH-USD", "LINK-USD", "QQQ", "IWM", "COIN", "NVDA",
     "EEM", "SMH", "APP", "AMAT", "CVNA", "CELH", "AMZN", "TMDX",
-    "PODD", "RUN", "LMT", "GE", "CAT", "WMT",
-    "GS", "MS",
+    "PODD", "RUN", "LMT", "GE", "CAT", "WMT", "GS", "MS",
+    "AXP", "MCO",
 ]
 DATA_DIR = "data/cache"
 DATA_EXT = ".csv"
@@ -62,6 +62,8 @@ SYMBOL_PARAMS = {
     "WMT": dict(TAKE_PROFIT=0.12, STOP_LOSS=0.04, ZSCORE_EXIT=-2.0),
     "GS": dict(TAKE_PROFIT=0.12, STOP_LOSS=0.05, ZSCORE_EXIT=-1.5),
     "MS": dict(TAKE_PROFIT=0.10, STOP_LOSS=0.04, ZSCORE_EXIT=-1.5),
+    "AXP": dict(TAKE_PROFIT=0.08, STOP_LOSS=0.04, ZSCORE_EXIT=-1.5),
+    "MCO": dict(TAKE_PROFIT=0.10, STOP_LOSS=0.06, ZSCORE_EXIT=-1.0),
 }
 
 

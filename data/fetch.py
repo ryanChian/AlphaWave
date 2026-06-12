@@ -34,6 +34,8 @@ FETCH_PLAN = {
     "WMT":      ("1d", 1825, None),
     "GS":       ("1d", 1825, None),
     "MS":       ("1d", 1825, None),
+    "AXP":      ("1d", 1825, None),
+    "MCO":      ("1d", 1825, None),
 }
 
 
