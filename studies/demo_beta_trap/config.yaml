@@ -1,0 +1,23 @@
+name: demo_beta_trap
+title: "Demo: a beta signal disguised as alpha (synthetic)"
+hypothesis: >
+  The signal is each asset's beta plus noise. There is no planted alpha, but the market
+  drifts upward, so high-beta names earn more on average and the raw-return IC looks real.
+  The system should reject it because the effect vanishes on beta-adjusted returns.
+stage2: true
+
+data:
+  n_assets: 150
+  n_days: 1500
+  seed: 7
+  market_drift: 0.0012     # strong bull market: ~30% a year
+  market_vol: 0.01
+  signal_on_beta: true
+
+research:
+  expected_sign: 1
+  primary_horizon: 20
+  variations_tested: 1
+
+backtest:
+  holding_days: 20

@@ -1,0 +1,35 @@
+{
+  "study": "trend_basket",
+  "stage1_verdict": "Inconclusive",
+  "final_verdict": "Inconclusive",
+  "reasons": [
+    "insufficient sample: 149 dates < 250"
+  ],
+  "summary": {
+    "primary_horizon": 10,
+    "n_obs": 23614,
+    "n_dates": 149,
+    "n_assets": 24,
+    "mean_assets_per_date": 23.997967479674795,
+    "mean_ic": 0.021796424574799116,
+    "ci_low": -0.009955827128123228,
+    "ci_high": 0.05068960636031055,
+    "ir": 0.10688509648476446,
+    "hit_rate": 0.5436241610738255,
+    "nw_t": 1.385916155636766,
+    "nw_p": 0.1657725070400694,
+    "pooled_ic": 0.016140557636502916,
+    "variations_tested": 100,
+    "bonferroni_alpha": 0.0005,
+    "adj_p": 1.0,
+    "abnormal_mean_ic": 0.022518316425329383,
+    "abnormal_nw_t": 1.3311833821596344,
+    "abnormal_adj_p": 1.0,
+    "oos_same_sign": true,
+    "train_mean_ic": 0.034869960804151647,
+    "test_mean_ic": 0.02406382545489888,
+    "holdout_start": "2025-06-12",
+    "lookahead_warnings": []
+  },
+  "checks": {}
+}

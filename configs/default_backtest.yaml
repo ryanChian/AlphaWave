@@ -1,0 +1,23 @@
+# Stage 2 defaults: does the edge survive latency, costs and an untouched holdout?
+latency_days: 1               # signal observed at close t, position entered at close t + latency
+holding_days: 5               # rebalance cadence (defaults to the primary horizon in most studies)
+quantiles: 5
+long_short: true              # false = long top quantile only
+
+costs:                        # round trip = spread + 2 x (fee + slippage), charged on turnover
+  spread_bps: 5.0
+  fee_bps: 1.0
+  slippage_bps: 2.0
+
+annualization: 252
+walk_forward_folds: 4
+
+thresholds:
+  min_sharpe: 0.5             # holdout net Sharpe
+  min_positive_fold_fraction: 0.75
+  require_edge_ci_above_zero: true
+
+bootstrap:
+  n_boot: 1000
+  seed: 11
+  ci: 0.95

@@ -1,0 +1,20 @@
+name: rsi_midpoint
+title: "RSI(14) 'healthy momentum' (distance from 50) on the v1 universe"
+hypothesis: >
+  Assets with RSI near 50 (neither overbought nor oversold) outperform over the next week;
+  the v1 entry filter required RSI between 35 and 65 for this reason.
+stage2: true
+
+data:
+  universe_file: configs/universe_v1.yaml
+
+signal:
+  period: 14
+
+research:
+  expected_sign: 1
+  primary_horizon: 5
+  variations_tested: 10
+
+backtest:
+  holding_days: 5

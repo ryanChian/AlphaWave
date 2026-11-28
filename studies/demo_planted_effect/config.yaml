@@ -1,0 +1,28 @@
+name: demo_planted_effect
+title: "Demo: planted small-cap persistence effect (synthetic)"
+hypothesis: >
+  A persistent score z predicts next-day returns with a planted per-date IC near 0.03,
+  stronger in small caps. The system should find it, attribute it to alpha, confirm the
+  small-cap mechanism, and judge whether it survives 1-day latency and costs.
+stage2: true
+
+data:
+  n_assets: 60
+  n_days: 1500
+  seed: 42
+  kappa: 0.0006            # planted daily return per unit of signal (6 bps)
+  persistence: 0.95
+  small_cap_multiplier: 1.5
+
+research:
+  expected_sign: 1
+  primary_horizon: 5
+  variations_tested: 1
+  mechanism:
+    hypothesis: "IC is larger in small caps (planted 1.5x vs 0.5x)"
+    group_col: size_bucket
+    a: small
+    b: large
+
+backtest:
+  holding_days: 5

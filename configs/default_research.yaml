@@ -1,0 +1,37 @@
+# Stage 1 defaults: does the signal predict returns? Studies override any key in their config.yaml.
+horizons: [1, 5, 10, 20]
+primary_horizon: 5            # the horizon the verdict is decided on (pre-registered in the research card)
+expected_sign: null           # +1 / -1 if the research card predicts a direction; null = either
+
+abnormal:
+  method: beta_adjusted       # market_adjusted | beta_adjusted
+  beta_window: 252            # trading days of daily returns used for the point-in-time beta
+  beta_min_periods: 60
+regime:
+  sma_window: 200             # market above its trailing SMA = "bull"
+
+samples:                      # below any of these, the verdict is forced to Inconclusive
+  min_dates: 250
+  min_obs: 2000
+  min_assets_per_date: 5
+
+quantiles: 5
+train_fraction: 0.6           # chronological train/test split inside the research window
+holdout_fraction: 0.2         # final slice of dates reserved for Stage 2 only; Stage 1 never sees it
+
+bootstrap:
+  n_boot: 1000
+  seed: 7
+  ci: 0.95
+
+lookahead:
+  max_plausible_ic: 0.25      # |pooled 1d IC| above this is almost always a leak
+  lag_ratio: 5.0              # IC(signal_t) / IC(signal_{t-1}) above this, with |IC| > 0.1, looks like a leak
+
+verdict:
+  alpha: 0.05                 # family-wise, Bonferroni-adjusted by variations_tested
+  min_abs_ic: 0.02            # minimum mean per-date IC to call an effect economically interesting
+  require_oos_same_sign: true
+  require_abnormal_same_sign: true
+
+variations_tested: 1          # how many signal variants were tried before this one; drives Bonferroni

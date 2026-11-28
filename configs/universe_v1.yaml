@@ -1,0 +1,31 @@
+# The AlphaWave 1.0 universe: 24 hand-picked names (19 stocks, 3 ETFs, 2 crypto), daily, ~5 years.
+# Hand-picked means survivorship and selection bias: these were chosen knowing how they performed.
+symbols: [ETH-USD, LINK-USD, QQQ, IWM, COIN, NVDA, EEM, SMH, APP, AMAT, CVNA, CELH,
+          AMZN, TMDX, PODD, RUN, LMT, GE, CAT, WMT, GS, MS, AXP, MCO]
+calendar_symbol: QQQ          # sample every asset on US equity trading days
+price_dir: data/raw/prices
+sectors:
+  ETH-USD: crypto
+  LINK-USD: crypto
+  QQQ: etf
+  IWM: etf
+  EEM: etf
+  SMH: etf
+  COIN: financials
+  GS: financials
+  MS: financials
+  AXP: financials
+  MCO: financials
+  NVDA: tech
+  APP: tech
+  AMAT: tech
+  CVNA: consumer
+  CELH: consumer
+  AMZN: consumer
+  WMT: consumer
+  TMDX: health
+  PODD: health
+  RUN: energy
+  LMT: industrials
+  GE: industrials
+  CAT: industrials

@@ -1,0 +1,43 @@
+{
+  "study": "rsi_midpoint",
+  "stage1_verdict": "Rejected",
+  "final_verdict": "Rejected",
+  "reasons": [
+    "no detectable effect: mean IC -0.0151, adjusted p = 1.000, CI [-0.0378, +0.0078] contains zero"
+  ],
+  "summary": {
+    "primary_horizon": 5,
+    "n_obs": 22753,
+    "n_dates": 947,
+    "n_assets": 24,
+    "mean_assets_per_date": 23.701041666666665,
+    "mean_ic": -0.015081663086088257,
+    "ci_low": -0.03777827897454408,
+    "ci_high": 0.00781733655057379,
+    "ir": -0.06593477421882984,
+    "hit_rate": 0.46884899683210135,
+    "nw_t": -1.329808070506519,
+    "nw_p": 0.18358151619222796,
+    "pooled_ic": -0.048057412318086634,
+    "variations_tested": 10,
+    "bonferroni_alpha": 0.005,
+    "adj_p": 1.0,
+    "abnormal_mean_ic": -0.01914711300773921,
+    "abnormal_nw_t": -1.5747637983964309,
+    "abnormal_adj_p": 1.0,
+    "oos_same_sign": true,
+    "train_mean_ic": -0.0012851569018301695,
+    "test_mean_ic": -0.03227355072463769,
+    "holdout_start": "2025-06-20",
+    "lookahead_warnings": []
+  },
+  "checks": {
+    "significant": false,
+    "large_enough": false,
+    "ci_excludes_zero": false,
+    "expected_sign": false,
+    "oos_same_sign": true,
+    "abnormal_same_sign": true,
+    "abnormal_significant": false
+  }
+}

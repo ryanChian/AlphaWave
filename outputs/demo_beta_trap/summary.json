@@ -1,0 +1,43 @@
+{
+  "study": "demo_beta_trap",
+  "stage1_verdict": "Rejected",
+  "final_verdict": "Rejected",
+  "reasons": [
+    "raw IC +0.0549 is significant but abnormal-return IC -0.0004 is not: the effect is market exposure (beta), not alpha"
+  ],
+  "summary": {
+    "primary_horizon": 20,
+    "n_obs": 177000,
+    "n_dates": 1180,
+    "n_assets": 150,
+    "mean_assets_per_date": 150.0,
+    "mean_ic": 0.05489087047936594,
+    "ci_low": 0.01198629197079192,
+    "ci_high": 0.0908649713245259,
+    "ir": 0.2855385965662632,
+    "hit_rate": 0.5940677966101695,
+    "nw_t": 2.7469955972360953,
+    "nw_p": 0.006014394185732071,
+    "pooled_ic": 0.048536652990171375,
+    "variations_tested": 1,
+    "bonferroni_alpha": 0.05,
+    "adj_p": 0.006014394185732071,
+    "abnormal_mean_ic": -0.0003794263872045099,
+    "abnormal_nw_t": -0.05049613459222944,
+    "abnormal_adj_p": 0.9597270296255818,
+    "oos_same_sign": true,
+    "train_mean_ic": 0.07808394068160135,
+    "test_mean_ic": 0.017696974856132964,
+    "holdout_start": "2019-08-09",
+    "lookahead_warnings": []
+  },
+  "checks": {
+    "significant": true,
+    "large_enough": true,
+    "ci_excludes_zero": true,
+    "expected_sign": true,
+    "oos_same_sign": true,
+    "abnormal_same_sign": false,
+    "abnormal_significant": false
+  }
+}

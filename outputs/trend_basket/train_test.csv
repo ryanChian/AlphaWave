@@ -1,0 +1,2 @@
+cutoff,train_mean_ic,train_nw_t,train_n_dates,test_mean_ic,test_nw_t,test_n_dates,same_sign
+2023-10-17,0.034869960804151647,1.0544860153992115,54,0.02406382545489888,1.5552904029833399,91,True

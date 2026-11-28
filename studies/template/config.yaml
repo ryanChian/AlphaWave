@@ -1,0 +1,22 @@
+# Copy this folder to studies/<your_study>/ and edit. Anything not set here comes from
+# configs/default_research.yaml and configs/default_backtest.yaml.
+name: my_study
+title: "One-line description of the signal"
+hypothesis: >
+  What predicts what, over which horizon, and why the market has not already priced it.
+stage2: true
+
+data: {}
+
+research:
+  expected_sign: null       # +1 / -1 if the research card commits to a direction (it should)
+  primary_horizon: 5
+  variations_tested: 1      # be honest: every lookback, threshold and universe you tried counts
+  # mechanism:              # optional: where should the effect be stronger if the story is right?
+  #   hypothesis: "IC is larger when ..."
+  #   group_col: regime
+  #   a: bull
+  #   b: bear
+
+backtest:
+  holding_days: 5

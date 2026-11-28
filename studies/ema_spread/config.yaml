@@ -1,0 +1,27 @@
+name: ema_spread
+title: "EMA(9) - EMA(21) trend spread on the v1 universe"
+hypothesis: >
+  Assets whose fast EMA sits further above their slow EMA keep outperforming over the
+  next week (time-series momentum carried into the cross-section).
+stage2: true
+
+data:
+  universe_file: configs/universe_v1.yaml
+
+signal:
+  fast: 9
+  slow: 21
+
+research:
+  expected_sign: 1
+  primary_horizon: 5
+  # v1 tried 2 signal families x 5 horizons in research/ic_analysis.py before this study existed.
+  variations_tested: 10
+  mechanism:
+    hypothesis: "Trend signals work better in bull regimes"
+    group_col: regime
+    a: bull
+    b: bear
+
+backtest:
+  holding_days: 5

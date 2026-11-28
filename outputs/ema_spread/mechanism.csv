@@ -1,0 +1,2 @@
+hypothesis,group,a,b,diff,ci_low,ci_high,p_value,n_a,n_b
+Trend signals work better in bull regimes,regime,bull,bear,-0.003877456241604401,-0.07393963331281611,0.07057185573681658,0.91,565,228

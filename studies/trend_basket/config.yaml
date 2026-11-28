@@ -1,0 +1,71 @@
+name: trend_basket
+title: "v1 trend basket: EMA cross + RSI/regime filters, per-symbol tuned exits"
+hypothesis: >
+  Entry days of the v1 rule (EMA9 crosses above EMA21, RSI 35-65, close above the 50 and
+  200 SMA) are followed by above-market returns. v1 reported a portfolio Sharpe of about 2.
+stage2: true
+
+data:
+  universe_file: configs/universe_v1.yaml
+
+research:
+  expected_sign: 1
+  primary_horizon: 10
+  # tune.py searched up to 162 exit-parameter combinations per symbol; entry rules were
+  # also iterated (cross / slope / pullback) across commits. 100 is a conservative floor.
+  variations_tested: 100
+  samples:
+    min_assets_per_date: 5
+
+backtest:
+  holding_days: 10
+
+signal:
+  defaults:
+    ENTRY_MODE: cross
+    EMA_FAST: 9
+    EMA_SLOW: 21
+    RSI_PERIOD: 14
+    RSI_MIN: 35
+    RSI_MAX: 65
+    TREND_SMA: 50
+    REGIME_SMA: 200
+    SLOPE_LOOKBACK: 5
+    VOLUME_CONFIRMATION: false
+    VOLUME_AVG_WINDOW: 20
+    VOLUME_MULTIPLIER: 1.0
+    EMA_GAP_MIN: 0.0
+    TAKE_PROFIT: 0.12
+    STOP_LOSS: 0.05
+    ZSCORE_WINDOW: 20
+    ZSCORE_EXIT: -1.5
+    ZSCORE_EXIT_ONLY_WHEN_RED: true
+    USE_TRAILING_STOP: false
+    TRAILING_STOP: 0.10
+    FEE_BPS: 10
+    SLIPPAGE_BPS: 5
+  symbol_params:   # tuned in v1 with scripts/tune_trend_params.py (70/30 split, picked by eye)
+    ETH-USD:  {TAKE_PROFIT: 0.15, STOP_LOSS: 0.06, ZSCORE_EXIT: -1.0, VOLUME_CONFIRMATION: true, VOLUME_MULTIPLIER: 1.05}
+    LINK-USD: {TAKE_PROFIT: 0.12, STOP_LOSS: 0.05, ZSCORE_EXIT: -1.0}
+    QQQ:      {TAKE_PROFIT: 0.12, STOP_LOSS: 0.04, ZSCORE_EXIT: -1.0}
+    IWM:      {TAKE_PROFIT: 0.08, STOP_LOSS: 0.06, ZSCORE_EXIT: -1.5}
+    COIN:     {TAKE_PROFIT: 0.15, STOP_LOSS: 0.05, ZSCORE_EXIT: -2.0}
+    NVDA:     {TAKE_PROFIT: 0.10, STOP_LOSS: 0.06, ZSCORE_EXIT: -1.5}
+    EEM:      {TAKE_PROFIT: 0.08, STOP_LOSS: 0.05, ZSCORE_EXIT: -1.0}
+    SMH:      {TAKE_PROFIT: 0.12, STOP_LOSS: 0.04, ZSCORE_EXIT: -2.0}
+    APP:      {TAKE_PROFIT: 0.08, STOP_LOSS: 0.06, ZSCORE_EXIT: -2.0}
+    AMAT:     {TAKE_PROFIT: 0.12, STOP_LOSS: 0.05, ZSCORE_EXIT: -1.5}
+    CVNA:     {TAKE_PROFIT: 0.10, STOP_LOSS: 0.05, ZSCORE_EXIT: -2.0}
+    CELH:     {TAKE_PROFIT: 0.10, STOP_LOSS: 0.06, ZSCORE_EXIT: -1.0}
+    AMZN:     {TAKE_PROFIT: 0.12, STOP_LOSS: 0.05, ZSCORE_EXIT: -1.0}
+    TMDX:     {TAKE_PROFIT: 0.12, STOP_LOSS: 0.04, ZSCORE_EXIT: -1.5}
+    PODD:     {TAKE_PROFIT: 0.08, STOP_LOSS: 0.05, ZSCORE_EXIT: -1.5}
+    RUN:      {TAKE_PROFIT: 0.10, STOP_LOSS: 0.05, ZSCORE_EXIT: -1.0}
+    LMT:      {TAKE_PROFIT: 0.12, STOP_LOSS: 0.04, ZSCORE_EXIT: -1.0}
+    GE:       {TAKE_PROFIT: 0.08, STOP_LOSS: 0.06, ZSCORE_EXIT: -1.5}
+    CAT:      {TAKE_PROFIT: 0.12, STOP_LOSS: 0.04, ZSCORE_EXIT: -1.5}
+    WMT:      {TAKE_PROFIT: 0.12, STOP_LOSS: 0.04, ZSCORE_EXIT: -2.0}
+    GS:       {TAKE_PROFIT: 0.12, STOP_LOSS: 0.05, ZSCORE_EXIT: -1.5}
+    MS:       {TAKE_PROFIT: 0.10, STOP_LOSS: 0.04, ZSCORE_EXIT: -1.5}
+    AXP:      {TAKE_PROFIT: 0.08, STOP_LOSS: 0.04, ZSCORE_EXIT: -1.5}
+    MCO:      {TAKE_PROFIT: 0.10, STOP_LOSS: 0.06, ZSCORE_EXIT: -1.0}
